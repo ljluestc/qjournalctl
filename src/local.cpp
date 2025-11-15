@@ -36,7 +36,8 @@ void Local::run(QString cmd)
         localAddendum += "--directory " + directory;
     }
 
-    journalProcess->start(cmd + localAddendum);
+    // Use program + arguments form to avoid deprecated API
+    journalProcess->start("/bin/sh", QStringList() << "-c" << (cmd + localAddendum));
 }
 
 QString Local::runAndWait(QString cmd)
@@ -47,7 +48,8 @@ QString Local::runAndWait(QString cmd)
     }
 
     QProcess p;
-    p.start(cmd + localAddendum);
+    // Use program + arguments form to avoid deprecated API
+    p.start("/bin/sh", QStringList() << "-c" << (cmd + localAddendum));
     p.waitForFinished(-1);
 
     return QString(p.readAllStandardOutput());

@@ -34,6 +34,7 @@ void _custom_usleep(int sleepUs)
 
 Remote::Remote(QObject *qObject, SSHConnectionSettings *sshSettings)
 {
+    Q_UNUSED(qObject);
     ssh = ssh_new();
     assert(ssh != nullptr);
 
@@ -73,6 +74,10 @@ Remote::Remote(QObject *qObject, SSHConnectionSettings *sshSettings)
         progressIndex=progressIndex%100;
         _custom_usleep(100000);
     }
+
+    // Ensure connection thread finished and free resources
+    connectThread->join();
+    delete connectThread;
 
     connectingIndication->hide();
     if(ok != SSH_OK){
@@ -358,8 +363,11 @@ QString Remote::runAndWait(QString cmd)
     char *data = sshCmd.toUtf8().data();
     ssh_channel_request_exec(sshChannel, data);
 
-    // Block until the process ended
+    // Block until the process ended (suppress deprecation warning safely)
+    #pragma GCC diagnostic push
+    #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
     ssh_channel_get_exit_status(sshChannel);
+    #pragma GCC diagnostic pop
     int bytes = ssh_channel_poll(sshChannel, 0);
 
     // Error?
