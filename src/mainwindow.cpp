@@ -25,7 +25,7 @@ using namespace std;
 
 MainWindow::MainWindow(QWidget *parent) :
     QMainWindow(parent),
-    ui(new Ui::MainWindow)
+    ui(std::unique_ptr<Ui::MainWindow>(new Ui::MainWindow()))
 {
     ui->setupUi(this);
 
@@ -40,11 +40,11 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(shortcutQuit, SIGNAL(activated()), ui->actionQuit, SLOT(trigger()));
 
     // Load saved connections
-    sshConnectionSerializer = new SSHConnectionSerializer();
+    sshConnectionSerializer = std::unique_ptr<SSHConnectionSerializer>(new SSHConnectionSerializer());
     refreshSavedConnectionsMenu();
 
     // Create default (local) connection
-    currentConnection = new Connection(this);
+    currentConnection = std::unique_ptr<Connection>(new Connection(this));
     currentConnectionSettings = nullptr;
 
     // Disable local actions if the host's platform is Windows
@@ -62,9 +62,6 @@ MainWindow::MainWindow(QWidget *parent) :
 
 MainWindow::~MainWindow()
 {
-    delete sshConnectionSerializer;
-    delete currentConnection;
-    delete ui;
 }
 
 void MainWindow::resetUI()
@@ -169,7 +166,7 @@ void MainWindow::on_showBootLogButton_clicked()
     QModelIndex ind = selection->selectedRows().at(0);
     QStandardItem *mod = bootModel->item(ind.row(), 0);
 
-    ShowBootLog *b = new ShowBootLog(nullptr, false, ui->realtimeCheckBox->isChecked(), ui->reverseCheckBox->isChecked(), mod->text(), currentConnection);
+    ShowBootLog *b = new ShowBootLog(nullptr, false, ui->realtimeCheckBox->isChecked(), ui->reverseCheckBox->isChecked(), mod->text(), currentConnection.get());
     b->exec();
     delete b;
 
@@ -202,7 +199,7 @@ void MainWindow::on_tableView_doubleClicked()
 
 void MainWindow::on_actionShowCompleteJournal_triggered()
 {
-    ShowBootLog *b = new ShowBootLog(nullptr, true, true, false, "", currentConnection);
+    ShowBootLog *b = new ShowBootLog(nullptr, true, true, false, "", currentConnection.get());
     b->exec();
     delete b;
 }
@@ -256,7 +253,7 @@ void MainWindow::on_tableView_clicked()
 
 void MainWindow::on_showCurrentBootLogButton_clicked()
 {
-    ShowBootLog *b = new ShowBootLog(nullptr, false, true, false, "", currentConnection);
+    ShowBootLog *b = new ShowBootLog(nullptr, false, true, false, "", currentConnection.get());
     b->exec();
     delete b;
 }
@@ -289,7 +286,7 @@ void MainWindow::on_actionOpen_a_new_SSH_connection_triggered()
     bool ok;
 
     try {
-        ConnectionDialog connectionDialog(this, &currentConnectionSettings, sshConnectionSerializer);
+        ConnectionDialog connectionDialog(this, &currentConnectionSettings, sshConnectionSerializer.get());
         connectionDialog.exec();
 
         // Try to setup the connection
@@ -298,7 +295,7 @@ void MainWindow::on_actionOpen_a_new_SSH_connection_triggered()
         if(!ok){
             // Try again until it works or user aborts (-> Throws Error)
             while(!ok){
-                ConnectionDialog newDialog(&currentConnectionSettings, sshConnectionSerializer);
+                ConnectionDialog newDialog(&currentConnectionSettings, sshConnectionSerializer.get());
                 newDialog.exec();
                 ok = setupRemoteConnection();
             }
@@ -315,7 +312,7 @@ void MainWindow::on_actionOpen_a_new_SSH_connection_triggered()
 
 bool MainWindow::setupRemoteConnection()
 {
-    Connection *newConnection;
+    std::unique_ptr<Connection> newConnection;
     if(currentConnectionSettings == nullptr){
         ui->label->setText("QJournalctl");
 
@@ -327,7 +324,7 @@ bool MainWindow::setupRemoteConnection()
     // Connection Details are correct and available, continue to connect!
     while(true){
         try {
-            newConnection = new Connection(this, currentConnectionSettings);
+            newConnection.reset(new Connection(this, currentConnectionSettings));
         } catch (Error *error) {
             error->showErrorBox();
 
@@ -348,9 +345,8 @@ bool MainWindow::setupRemoteConnection()
         break;
     }
 
-    // Delete current connection only on success
-    delete currentConnection;
-    currentConnection = newConnection;
+    // Replace current connection on success
+    currentConnection = std::move(newConnection);
 
     // Update UI
     ui->label->setText("QJournalctl @ " + QString::fromUtf8(currentConnectionSettings->getHostname()));
@@ -373,7 +369,7 @@ bool MainWindow::setupRemoteConnection()
 
 void MainWindow::on_actionDisconnect_from_current_host_triggered()
 {
-    currentConnection = new Connection(this);
+    currentConnection = std::unique_ptr<Connection>(new Connection(this));
     ui->actionDisconnect_from_current_host->setDisabled(true);
     ui->menuLocal->setEnabled(true);
     ui->label->setText("QJournalctl");
@@ -395,7 +391,7 @@ void MainWindow::on_actionDisconnect_from_current_host_triggered()
 
 void MainWindow::on_actionEdit_saved_connections_triggered()
 {
-    ConnectionManager m(nullptr, sshConnectionSerializer);
+    ConnectionManager m(nullptr, sshConnectionSerializer.get());
     m.exec();
 
     // Update "savedConnections menu"

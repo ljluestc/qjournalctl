@@ -12,6 +12,7 @@
 #include <QMainWindow>
 #include <QStandardItemModel>
 #include <QVector>
+#include <memory>
 
 #include "connection.h"
 #include "sshconnectionsettings.h"
@@ -71,14 +72,14 @@ private slots:
     void on_actionSelectCustomDirectory_triggered();
 
 private:
-    Ui::MainWindow *ui;
+    std::unique_ptr<Ui::MainWindow> ui;
     QStandardItemModel *bootModel;
     QStandardItemModel *itemModel;
 
     QString lastSelection;
-    Connection *currentConnection;
+    std::unique_ptr<Connection> currentConnection;
     SSHConnectionSettings *currentConnectionSettings;
-    SSHConnectionSerializer *sshConnectionSerializer;
+    std::unique_ptr<SSHConnectionSerializer> sshConnectionSerializer;
     QVector<QAction *> savedConnectionsActions;
 
     void refreshSavedConnectionsMenu();

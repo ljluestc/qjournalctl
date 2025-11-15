@@ -12,23 +12,21 @@
 
 ConnectionManager::ConnectionManager(QWidget *parent, SSHConnectionSerializer *sshConnectionSerializer) :
     QDialog(parent),
-    ui(new Ui::ConnectionManager)
+    ui(std::unique_ptr<Ui::ConnectionManager>(new Ui::ConnectionManager()))
 {
     ui->setupUi(this);
 
     this->sshConnectionSerializer = sshConnectionSerializer;
 
     // Show saved connections
-    connectionsModel = new QStandardItemModel(0, 1);
+    connectionsModel = std::unique_ptr<QStandardItemModel>(new QStandardItemModel(0, 1));
     connectionsModel->setHorizontalHeaderItem(0, new QStandardItem("Connection"));
-    ui->listView->setModel(connectionsModel);
+    ui->listView->setModel(connectionsModel.get());
     refreshSavedConnections();
 }
 
 ConnectionManager::~ConnectionManager()
 {
-    delete connectionsModel;
-    delete ui;
 }
 
 void ConnectionManager::refreshSavedConnections()

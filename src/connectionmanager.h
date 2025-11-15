@@ -13,6 +13,7 @@
 #include <QVector>
 #include <QStandardItemModel>
 #include "sshconnectionserializer.h"
+#include <memory>
 
 namespace Ui {
 class ConnectionManager;
@@ -38,8 +39,8 @@ private slots:
     void on_closeButton_clicked();
 
 private:
-    Ui::ConnectionManager *ui;
-    QStandardItemModel *connectionsModel;
+    std::unique_ptr<Ui::ConnectionManager> ui;
+    std::unique_ptr<QStandardItemModel> connectionsModel;
     SSHConnectionSerializer *sshConnectionSerializer;
 
     void refreshSavedConnections();
